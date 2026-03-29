@@ -156,7 +156,12 @@
       "linkFailed": "Bağlama başarısız",
       "refreshFailed": "Node verilerini yenileme başarısız",
       "claimSuccess": "Operatör ödülleri başarıyla talep edildi!",
-      "claimFailed": "Talep başarısız"
+      "claimFailed": "Talep başarısız",
+      "ownershipMismatchTitle": "Sahiplik Uyumsuzluğu Algılandı",
+      "ownershipMismatchText": "Bu node farklı bir cüzdan tarafından aktifleştirilmiş. Kendi sahipliğinizde aktifleştirmek için sıfırlayın.",
+      "resetNode": "Node'u Sıfırla",
+      "resetting": "Sıfırlanıyor...",
+      "resetWarning": "Not: Sıfırlama işlemi 15 dakikadan fazla sürebilir."
     }
   }
 }

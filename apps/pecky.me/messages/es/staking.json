@@ -156,7 +156,12 @@
       "linkFailed": "Error al vincular",
       "refreshFailed": "Error al actualizar datos del nodo",
       "claimSuccess": "¡Recompensas de operador reclamadas exitosamente!",
-      "claimFailed": "Error al reclamar"
+      "claimFailed": "Error al reclamar",
+      "ownershipMismatchTitle": "Discrepancia de Propiedad Detectada",
+      "ownershipMismatchText": "Este nodo fue activado por una billetera diferente. Reinícialo para activarlo bajo tu propiedad.",
+      "resetNode": "Reiniciar Nodo",
+      "resetting": "Reiniciando...",
+      "resetWarning": "Nota: El reinicio puede tardar más de 15 minutos en completarse."
     }
   }
 }

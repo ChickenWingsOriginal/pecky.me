@@ -13,6 +13,7 @@ import {
   fetchActiveNodesSorted,
   rarityLabel,
   serializeString,
+  getAvailableLocations,
 } from "@/app/utils/nodeService";
 import type { ActiveNode } from "@/app/context/WalletContext";
 import { useTranslations } from "next-intl";
@@ -23,6 +24,8 @@ interface RarityNFT {
 }
 
 interface NodeWithData extends ActiveNode {
+  isActivated: boolean;
+  needsReset: boolean;
   rewards?: number;
   rewardsLive?: number;
   apy?: number;
@@ -48,6 +51,7 @@ export function PeckyNode({ initialNodes, initialNodeId }: PeckyNodeProps = {}) 
     refreshBalances,
     refreshStakingInfo,
     refreshNodeOperatorData,
+    refreshOwnedNodesData,
   } = useWallet();
   const [allNodes, setAllNodes] = useState<NodeWithData[]>([]);
   const [isLoading, setIsLoading] = useState(!initialNodes);
@@ -66,6 +70,11 @@ export function PeckyNode({ initialNodes, initialNodeId }: PeckyNodeProps = {}) 
   const [claimingUserRewardNodeId, setClaimingUserRewardNodeId] = useState<
     string | null
   >(null);
+  const [isActivatingNode, setIsActivatingNode] = useState(false);
+  const [activatingNodeId, setActivatingNodeId] = useState<string | null>(null);
+  const [isResettingNode, setIsResettingNode] = useState(false);
+  const [resettingNodeId, setResettingNodeId] = useState<string | null>(null);
+  const [availableLocations, setAvailableLocations] = useState<string[]>([]);
 
   const walletAddress = walletState.walletAddress;
   const peckyBalance = walletState.peckyBalance ?? BigInt(0);
@@ -90,6 +99,8 @@ export function PeckyNode({ initialNodes, initialNodeId }: PeckyNodeProps = {}) 
       return {
         nodeId: node.nodeId,
         name: node.name,
+        isActivated: node.isActivated,
+        needsReset: node.needsReset,
         rewards: node.rewards,
         rewardsLive: node.rewardsLive,
         apy: node.apy,
@@ -304,6 +315,8 @@ export function PeckyNode({ initialNodes, initialNodeId }: PeckyNodeProps = {}) 
       const nodesWithData: NodeWithData[] = initialNodes.map((node) => ({
         nodeId: node.nodeId,
         name: node.name,
+        isActivated: true, // SSR-provided nodes are from the active nodes list
+        needsReset: false, // allNodes don't track ownership
       }));
       setAllNodes(nodesWithData);
       setIsLoading(false);
@@ -325,6 +338,8 @@ export function PeckyNode({ initialNodes, initialNodeId }: PeckyNodeProps = {}) 
         const nodesWithData: NodeWithData[] = nodesToUse.map((node) => ({
           nodeId: node.nodeId,
           name: node.name,
+          isActivated: true, // Nodes from fetchActiveNodesSorted are activated
+          needsReset: false, // allNodes don't track ownership
         }));
 
         setAllNodes(nodesWithData);
@@ -514,6 +529,142 @@ export function PeckyNode({ initialNodes, initialNodeId }: PeckyNodeProps = {}) 
     }
   };
 
+  // Fetch available locations on mount
+  useEffect(() => {
+    (async () => {
+      try {
+        const locations = await getAvailableLocations();
+        setAvailableLocations(locations);
+      } catch (error) {
+        console.error("Failed to fetch available locations:", error);
+        setAvailableLocations([]);
+      }
+    })();
+  }, []);
+
+  const handleActivateNode = async (
+    nodeId: string,
+    displayName: string,
+    location: string,
+  ) => {
+    if (!walletAddress) return;
+
+    setIsActivatingNode(true);
+    setActivatingNodeId(nodeId);
+    try {
+      const serializedNodeId = serializeString(nodeId);
+      const serializedDisplayName = serializeString(displayName);
+      const serializedLocation = serializeString(location);
+
+      const result = await sendTransaction({
+        payload: {
+          moduleAddress: STAKE_MODULE,
+          moduleName: "stake",
+          functionName: "activate_node",
+          typeArguments: [],
+          arguments: [serializedNodeId, serializedDisplayName, serializedLocation],
+        },
+      });
+
+      if (result.success) {
+        toast.success(`Node ${nodeId} activated successfully!`);
+
+        // Wait for blockchain to process the state change before refreshing
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+
+        // Refresh wallet data to update node status
+        try {
+          // Re-fetch owned nodes to update activation status
+          await refreshOwnedNodesData();
+          // Also fetch operator data for the newly activated node
+          await refreshNodeOperatorData();
+        } catch (error) {
+          console.error("Error refreshing node data:", error);
+        }
+      } else {
+        const errorMsg = result.reason || result.error || "";
+        if (
+          errorMsg.includes("All transaction approaches failed") ||
+          errorMsg.includes("User rejected")
+        ) {
+          console.log("Transaction cancelled by user");
+        } else {
+          toast.error(`Activation failed: ${errorMsg}`);
+        }
+      }
+    } catch (error: any) {
+      const errorMsg = error?.message || error?.toString() || "";
+      if (
+        errorMsg.includes("All transaction approaches failed") ||
+        errorMsg.includes("User rejected")
+      ) {
+        console.log("Transaction cancelled by user");
+      } else {
+        toast.error("Failed to activate node");
+      }
+    } finally {
+      setIsActivatingNode(false);
+      setActivatingNodeId(null);
+    }
+  };
+
+  const handleResetNode = async (nodeId: string) => {
+    if (!walletAddress) return;
+
+    setIsResettingNode(true);
+    setResettingNodeId(nodeId);
+    try {
+      const serializedNodeId = serializeString(nodeId);
+
+      const result = await sendTransaction({
+        payload: {
+          moduleAddress: STAKE_MODULE,
+          moduleName: "stake",
+          functionName: "reset_node",
+          typeArguments: [],
+          arguments: [serializedNodeId],
+        },
+      });
+
+      if (result.success) {
+        toast.success(`Node ${nodeId} reset successfully! You can now activate it.`);
+
+        // Wait for blockchain to process the state change before refreshing
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+
+        // Refresh wallet data to update node status
+        try {
+          await refreshOwnedNodesData();
+        } catch (error) {
+          console.error("Error refreshing node data:", error);
+        }
+      } else {
+        const errorMsg = result.reason || result.error || "";
+        if (
+          errorMsg.includes("All transaction approaches failed") ||
+          errorMsg.includes("User rejected")
+        ) {
+          console.log("Transaction cancelled by user");
+        } else {
+          toast.error(`Reset failed: ${errorMsg}`);
+        }
+      }
+    } catch (error: any) {
+      const errorMsg = error?.message || error?.toString() || "";
+      if (
+        errorMsg.includes("All transaction approaches failed") ||
+        errorMsg.includes("User rejected")
+      ) {
+        console.log("Transaction cancelled by user");
+      } else {
+        toast.error("Failed to reset node");
+      }
+    } finally {
+      setIsResettingNode(false);
+      setResettingNodeId(null);
+    }
+  };
+
   return (
     <>
       <PeckyNodeStaking
@@ -555,6 +706,13 @@ export function PeckyNode({ initialNodes, initialNodeId }: PeckyNodeProps = {}) 
         isUnlinking={isUnlinking}
         handleLinkRarity={handleLinkRarity}
         isLinking={isLinking}
+        handleActivateNode={handleActivateNode}
+        isActivatingNode={isActivatingNode}
+        activatingNodeId={activatingNodeId}
+        handleResetNode={handleResetNode}
+        isResettingNode={isResettingNode}
+        resettingNodeId={resettingNodeId}
+        availableLocations={availableLocations}
       />
     </>
   );
