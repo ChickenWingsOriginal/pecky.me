@@ -156,7 +156,12 @@
       "linkFailed": "链接失败",
       "refreshFailed": "刷新节点数据失败",
       "claimSuccess": "运营者奖励领取成功！",
-      "claimFailed": "领取失败"
+      "claimFailed": "领取失败",
+      "ownershipMismatchTitle": "检测到所有权不匹配",
+      "ownershipMismatchText": "此节点已被其他钱包激活。重置它以在您的所有权下激活。",
+      "resetNode": "重置节点",
+      "resetting": "重置中...",
+      "resetWarning": "注意：重置可能需要超过15分钟才能完成。"
     }
   }
 }

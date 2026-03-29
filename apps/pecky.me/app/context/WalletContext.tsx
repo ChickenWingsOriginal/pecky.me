@@ -23,6 +23,8 @@ import {
   getOperatorRewards,
   getOperatorRewardsLive,
   getOperatorApyForOwner,
+  isNodeActivated,
+  isNodeOwner,
   type PendingUnstake,
   type UserStakeInfo,
 } from "@/app/utils/nodeService";
@@ -52,6 +54,8 @@ export interface ActiveNode {
 export interface OwnedNode {
   nodeId: string;
   name: string;
+  isActivated: boolean; // Whether node is activated on-chain
+  needsReset: boolean; // True if activated but owned by different wallet (ownership mismatch)
   linkedRarities: string[]; // NFT token names linked to this node
   rewards?: number; // Node operator rewards
   rewardsLive?: number; // Live operator rewards
@@ -313,6 +317,7 @@ interface WalletContextType {
   refreshStakingInfo: () => Promise<void>;
   refreshDiscordStatus: () => Promise<void>;
   refreshNodeOperatorData: () => Promise<void>;
+  refreshOwnedNodesData: () => Promise<void>;
 }
 
 export const WalletContext = createContext<WalletContextType | undefined>(
@@ -458,6 +463,83 @@ export function WalletProvider({ children }: WalletProviderProps) {
     }
   }, [state.walletAddress]);
 
+  const refreshOwnedNodesData = useCallback(async () => {
+    if (!state.walletAddress) return;
+
+    dispatch({ type: "SET_LOADING_NODES", payload: true });
+    try {
+      const walletAddress = state.walletAddress;
+
+      // Fetch owned node NFTs and all active nodes
+      const [ownedNodeTokenNames, allNodes] = await Promise.all([
+        fetchOwnedNodeNfts(walletAddress),
+        fetchActiveNodesSorted(),
+      ]);
+
+      // Store all active nodes
+      dispatch({ type: "SET_ALL_NODES", payload: allNodes });
+
+      // For ALL owned node NFTs, check activation status and fetch details
+      const ownedNodesWithLinked: any[] = [];
+      console.log(`[refreshOwnedNodesData] Checking ${ownedNodeTokenNames.length} owned node NFTs for wallet ${walletAddress}`);
+
+      for (let i = 0; i < ownedNodeTokenNames.length; i++) {
+        const nodeId = ownedNodeTokenNames[i];
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 10));
+
+        console.log(`[refreshOwnedNodesData] Checking node ${nodeId}...`);
+
+        // Check if node is activated on-chain
+        const activated = await isNodeActivated(nodeId);
+        console.log(`[refreshOwnedNodesData] ${nodeId} - isActivated: ${activated}`);
+
+        // For activated nodes, check if there's an ownership mismatch
+        let needsReset = false;
+        if (activated) {
+          // Check if current wallet is the registered owner on-chain
+          const isOwner = await isNodeOwner(nodeId, walletAddress);
+          console.log(`[refreshOwnedNodesData] ${nodeId} - isNodeOwner: ${isOwner} (checking wallet ${walletAddress})`);
+
+          // If node is activated but wallet is NOT the registered owner, needs reset
+          needsReset = !isOwner;
+          console.log(`[refreshOwnedNodesData] ${nodeId} - needsReset: ${needsReset} (activated but not the owner)`);
+        }
+
+        // Find node name from allNodes if activated, otherwise use nodeId
+        const activeNode = allNodes.find((node: any) => node.nodeId === nodeId);
+        const nodeName = activeNode?.name || nodeId;
+
+        // Fetch linked rarities only for activated nodes
+        const linkedNames = activated ? await getAttachedMainNames(nodeId) : [];
+
+        ownedNodesWithLinked.push({
+          nodeId,
+          name: nodeName,
+          isActivated: activated,
+          needsReset,
+          linkedRarities: linkedNames,
+        });
+
+        console.log(`[refreshOwnedNodesData] ${nodeId} - Final state: { isActivated: ${activated}, needsReset: ${needsReset} }`);
+      }
+
+      console.log(`[refreshOwnedNodesData] Final ownedNodes:`, ownedNodesWithLinked);
+
+      dispatch({ type: "SET_OWNED_NODES", payload: ownedNodesWithLinked });
+    } catch (error) {
+      console.error("Failed to refresh owned nodes data:", error);
+      dispatch({
+        type: "SET_ERROR",
+        payload:
+          error instanceof Error
+            ? error.message
+            : "Failed to refresh owned nodes data",
+      });
+    } finally {
+      dispatch({ type: "SET_LOADING_NODES", payload: false });
+    }
+  }, [state.walletAddress]);
+
   // Use ref to access current state without causing dependency issues
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -474,18 +556,24 @@ export function WalletProvider({ children }: WalletProviderProps) {
         const node = currentOwnedNodes[i];
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, 10));
 
-        const [rewards, rewardsLive, apy] = await Promise.all([
-          getOperatorRewards(node.nodeId),
-          getOperatorRewardsLive(node.nodeId),
-          getOperatorApyForOwner(node.nodeId),
-        ]);
+        // Only fetch operator data for activated nodes
+        if (node.isActivated) {
+          const [rewards, rewardsLive, apy] = await Promise.all([
+            getOperatorRewards(node.nodeId),
+            getOperatorRewardsLive(node.nodeId),
+            getOperatorApyForOwner(node.nodeId),
+          ]);
 
-        updatedNodes.push({
-          ...node,
-          rewards,
-          rewardsLive,
-          apy,
-        });
+          updatedNodes.push({
+            ...node,
+            rewards,
+            rewardsLive,
+            apy,
+          });
+        } else {
+          // Keep unactivated nodes as-is
+          updatedNodes.push(node);
+        }
       }
 
       dispatch({ type: "SET_OWNED_NODES", payload: updatedNodes });
@@ -535,24 +623,51 @@ export function WalletProvider({ children }: WalletProviderProps) {
 
         dispatch({ type: "SET_OWNED_RARITY_NFTS", payload: ownedRarityNames });
 
-        // Filter allNodes to get owned nodes based on owned token names
-        const ownedNodesData = allNodes.filter((node) =>
-          ownedNodeTokenNames.includes(node.nodeId),
-        );
-
-        // PHASE 2: For owned nodes, fetch linked rarities in parallel with delays
+        // PHASE 2: For ALL owned node NFTs, check activation status and fetch details
         const ownedNodesWithLinked: OwnedNode[] = [];
-        for (let i = 0; i < ownedNodesData.length; i++) {
-          const node = ownedNodesData[i];
+        console.log(`[WalletContext] Checking ${ownedNodeTokenNames.length} owned node NFTs for wallet ${walletAddress}`);
+
+        for (let i = 0; i < ownedNodeTokenNames.length; i++) {
+          const nodeId = ownedNodeTokenNames[i];
           if (i > 0) await new Promise((resolve) => setTimeout(resolve, 10)); // 10ms delay
 
-          const linkedNames = await getAttachedMainNames(node.nodeId);
+          console.log(`[WalletContext] Checking node ${nodeId}...`);
+
+          // Check if node is activated on-chain
+          const activated = await isNodeActivated(nodeId);
+          console.log(`[WalletContext] ${nodeId} - isActivated: ${activated}`);
+
+          // For activated nodes, check if there's an ownership mismatch
+          let needsReset = false;
+          if (activated) {
+            // Check if current wallet is the registered owner on-chain
+            const isOwner = await isNodeOwner(nodeId, walletAddress);
+            console.log(`[WalletContext] ${nodeId} - isNodeOwner: ${isOwner} (checking wallet ${walletAddress})`);
+
+            // If node is activated but wallet is NOT the registered owner, needs reset
+            needsReset = !isOwner;
+            console.log(`[WalletContext] ${nodeId} - needsReset: ${needsReset} (activated but not the owner)`);
+          }
+
+          // Find node name from allNodes if activated, otherwise use nodeId
+          const activeNode = allNodes.find((node) => node.nodeId === nodeId);
+          const nodeName = activeNode?.name || nodeId;
+
+          // Fetch linked rarities only for activated nodes
+          const linkedNames = activated ? await getAttachedMainNames(nodeId) : [];
+
           ownedNodesWithLinked.push({
-            nodeId: node.nodeId,
-            name: node.name,
+            nodeId,
+            name: nodeName,
+            isActivated: activated,
+            needsReset,
             linkedRarities: linkedNames,
           });
+
+          console.log(`[WalletContext] ${nodeId} - Final state: { isActivated: ${activated}, needsReset: ${needsReset} }`);
         }
+
+        console.log(`[WalletContext] Final ownedNodes:`, ownedNodesWithLinked);
 
         dispatch({ type: "SET_OWNED_NODES", payload: ownedNodesWithLinked });
 
@@ -645,6 +760,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
         refreshStakingInfo,
         refreshDiscordStatus,
         refreshNodeOperatorData,
+        refreshOwnedNodesData,
       }}
     >
       {children}

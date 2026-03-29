@@ -156,7 +156,12 @@
       "linkFailed": "Koppelen mislukt",
       "refreshFailed": "Node gegevens verversen mislukt",
       "claimSuccess": "Operator beloningen succesvol geclaimd!",
-      "claimFailed": "Claimen mislukt"
+      "claimFailed": "Claimen mislukt",
+      "ownershipMismatchTitle": "Eigendomsverschil Gedetecteerd",
+      "ownershipMismatchText": "Deze node is geactiveerd door een andere wallet. Reset deze om te activeren onder uw eigendom.",
+      "resetNode": "Node Resetten",
+      "resetting": "Resetten...",
+      "resetWarning": "Let op: Het resetten kan meer dan 15 minuten duren."
     }
   }
 }

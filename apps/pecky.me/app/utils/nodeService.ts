@@ -415,3 +415,85 @@ export async function getActiveNodesWithOwnership(
     return { allNodes: [], ownedNodes: [] };
   }
 }
+
+/**
+ * Check if a node is activated on-chain
+ * @param nodeId The node token ID (e.g., "TOKEN_1")
+ * @returns true if node is activated, false otherwise
+ */
+export async function isNodeActivated(nodeId: string): Promise<boolean> {
+  try {
+    const client = await SupraClient.init(RPC_URL);
+    const result = await client.invokeViewMethod(
+      `${STAKE_MODULE}::stake::is_node_active`,
+      [],
+      [nodeId],
+    );
+    return result[0] === true;
+  } catch (error) {
+    console.error(`Failed to check activation status for ${nodeId}:`, error);
+    return false;
+  }
+}
+
+/**
+ * Get list of available locations for node activation
+ * @returns Array of location strings
+ */
+export async function getAvailableLocations(): Promise<string[]> {
+  try {
+    const client = await SupraClient.init(RPC_URL);
+    const result = await client.invokeViewMethod(
+      `${STAKE_MODULE}::stake::list_available_locations`,
+      [],
+      [],
+    );
+    const arr = Array.isArray(result) ? (result[0] ?? result) : [];
+    return (Array.isArray(arr) ? arr : []).map((x) => String(x)).filter(Boolean);
+  } catch (error) {
+    console.error("Failed to fetch available locations:", error);
+    return [];
+  }
+}
+
+/**
+ * Verify if a wallet holds a specific node NFT on-chain
+ * @param walletAddress The wallet address to check
+ * @param nodeId The node token ID (e.g., "TOKEN_1")
+ * @returns true if wallet holds the NFT, false otherwise
+ */
+export async function holdsNodeNft(walletAddress: string, nodeId: string): Promise<boolean> {
+  try {
+    const client = await SupraClient.init(RPC_URL);
+    const result = await client.invokeViewMethod(
+      `${STAKE_MODULE}::stake::holds_node_nft_view`,
+      [],
+      [walletAddress, nodeId],
+    );
+    return result[0] === true;
+  } catch (error) {
+    console.error(`Failed to check NFT ownership for ${nodeId}:`, error);
+    return false;
+  }
+}
+
+/**
+ * Check if a wallet is the registered owner of a node on-chain
+ * @param nodeId The node token ID (e.g., "TOKEN_1")
+ * @param walletAddress The wallet address to check
+ * @returns true if wallet is the registered node owner, false otherwise
+ */
+export async function isNodeOwner(nodeId: string, walletAddress: string): Promise<boolean> {
+  try {
+    const client = await SupraClient.init(RPC_URL);
+    const result = await client.invokeViewMethod(
+      `${STAKE_MODULE}::stake::is_node_owner`,
+      [],
+      [nodeId, walletAddress],
+    );
+    return result[0] === true;
+  } catch (error) {
+    console.error(`Failed to check node owner for ${nodeId}:`, error);
+    return false;
+  }
+}

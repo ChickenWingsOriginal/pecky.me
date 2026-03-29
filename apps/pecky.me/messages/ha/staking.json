@@ -156,7 +156,12 @@
       "linkFailed": "An kasa haɗawa",
       "refreshFailed": "An kasa sabunta bayanan node",
       "claimSuccess": "An karɓi ladan operator cikin nasara!",
-      "claimFailed": "An kasa karɓa"
+      "claimFailed": "An kasa karɓa",
+      "ownershipMismatchTitle": "An gano rashin daidaituwa a ikon mallakar",
+      "ownershipMismatchText": "An kunna wannan node da wata wallet daban. Ka sake kunnawa don kunna shi a karkashin mallakarka.",
+      "resetNode": "Sake kunna Node",
+      "resetting": "Ana sake kunnawa...",
+      "resetWarning": "Lura: Sake kunna zai iya ɗaukar sama da mintuna 15 kafin ya cika."
     }
   }
 }

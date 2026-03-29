@@ -156,7 +156,12 @@
       "linkFailed": "Link failed",
       "refreshFailed": "Failed to refresh node data",
       "claimSuccess": "Operator rewards claimed successfully!",
-      "claimFailed": "Claim failed"
+      "claimFailed": "Claim failed",
+      "ownershipMismatchTitle": "Ownership Mismatch Detected",
+      "ownershipMismatchText": "This node was activated by a different wallet. Reset it to activate under your ownership.",
+      "resetNode": "Reset Node",
+      "resetting": "Resetting...",
+      "resetWarning": "Note: The reset can take over 15 minutes to complete."
     }
   }
 }
