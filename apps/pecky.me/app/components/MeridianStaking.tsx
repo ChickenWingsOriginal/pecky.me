@@ -13,10 +13,9 @@ import { formatCountdownTime } from "@/app/utils/formatCountdownTime";
 import { calculateMaxStakeAmount } from "@/app/utils/calculateMaxStakeAmount";
 import { RetroBox } from "./RetroBox";
 import { useTranslations } from "next-intl";
+import { MERIDIAN_POOL } from "@/app/utils/constants";
 
 const SUPRA_DECIMALS = 8;
-const MERIDIAN_POOL =
-  "0x72b93dccbda04c9caf1b8726d96cb28edee5feceb85e32db318dd1eea4320331";
 const PECKY_COIN_MODULE =
   "0xe54b95920ef1cf9483705a32eab8526f270bc2f936dfb4112fd6ef971509d85d";
 

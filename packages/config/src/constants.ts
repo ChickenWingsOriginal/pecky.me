@@ -3,7 +3,7 @@ export const SUPRA_CONFIG = {
   TABLE_HANDLE: "0xbf3d300e9d7444b36d9b036c45f95c092fd7b62fe5093f54b891f3916179197c",
   PECKY_COIN_MODULE: "0xe54b95920ef1cf9483705a32eab8526f270bc2f936dfb4112fd6ef971509d85d",
   BURN_ADDRESS: "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-  MERIDIAN_POOL: "0x72b93dccbda04c9caf1b8726d96cb28edee5feceb85e32db318dd1eea4320331",
+  MERIDIAN_POOL: "0x2a53a90f8d71ce21baf94ac1f15c736024a249f88c32436b81e5a1dd23d7a41f",
   DECIMALS: 6,
 };
 

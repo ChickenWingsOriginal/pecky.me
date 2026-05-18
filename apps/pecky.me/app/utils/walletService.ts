@@ -1,5 +1,7 @@
 // Wallet Service - Handles all RPC calls and API requests for wallet data
 
+import { MERIDIAN_POOL } from "@/app/utils/constants";
+
 const RPC_BASE = "https://rpc-mainnet.supra.com";
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.pecky.me";
@@ -8,8 +10,6 @@ const PECKY_COIN_MODULE =
   "0xe54b95920ef1cf9483705a32eab8526f270bc2f936dfb4112fd6ef971509d85d";
 const PECKY_TOKEN_TYPE = `0x0000000000000000000000000000000000000000000000000000000000000001::coin::CoinStore<${PECKY_COIN_MODULE}::Coin::Pecky>`;
 const DECIMALS = 6; // Pecky uses 6 decimal places (micro-units)
-const MERIDIAN_POOL =
-  "0x72b93dccbda04c9caf1b8726d96cb28edee5feceb85e32db318dd1eea4320331"; // Staking pool address
 
 // Helper to make REST API calls
 async function restCall<T>(endpoint: string): Promise<T> {
