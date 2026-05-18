@@ -41,7 +41,7 @@
 - **Endpoint**: `/rpc/v1/view`
 - **Function**: `0x1::pbo_delegation_pool::get_stake`
 - **Type Arguments**: `[]`
-- **Arguments**: `[MERIDIAN_POOL, walletAddress]` where MERIDIAN_POOL = `0x72b93dccbda04c9caf1b8726d96cb28edee5feceb85e32db318dd1eea4320331`
+- **Arguments**: `[MERIDIAN_POOL, walletAddress]` where MERIDIAN_POOL = `0x2a53a90f8d71ce21baf94ac1f15c736024a249f88c32436b81e5a1dd23d7a41f`
 - **Response**: `[stakedAmount]` (as string, in micro-SUPRA)
 - **Note**: Takes pool address FIRST, then wallet address
 
@@ -80,4 +80,4 @@
 3. All functions return arrays of strings/values
 4. The module path is: `0xe54b95920ef1cf9483705a32eab8526f270bc2f936dfb4112fd6ef971509d85d` (PECKY_COIN_MODULE)
 5. Register button triggers a transaction, not just a view call
-6. MERIDIAN_POOL address is required for staking info: `0x72b93dccbda04c9caf1b8726d96cb28edee5feceb85e32db318dd1eea4320331`
+6. MERIDIAN_POOL address is required for staking info: `0x2a53a90f8d71ce21baf94ac1f15c736024a249f88c32436b81e5a1dd23d7a41f`
